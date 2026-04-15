@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Management System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; color: #2d3748; }
+  header { background: rgba(255,255,255,0.95); padding: 20px 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+  header h1 { color: #4a5568; font-size: 22px; }
+  header a { color: #667eea; text-decoration: none; font-weight: 600; padding: 8px 16px; border: 2px solid #667eea; border-radius: 6px; transition: 0.2s; }
+  header a:hover { background: #667eea; color: white; }
+  .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab { padding: 12px 24px; background: rgba(255,255,255,0.85); border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: #4a5568; transition: 0.2s; }
+  .tab.active { background: #ffffff; color: #667eea; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .panel { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+  .panel h2 { color: #2d3748; margin-bottom: 16px; font-size: 18px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  input, select { padding: 10px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 14px; width: 100%; }
+  input:focus, select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+  button.primary { background: #667eea; color: white; border: none; padding: 10px 22px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+  button.primary:hover { background: #5568d3; }
+  button.danger { background: #e53e3e; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  button.danger:hover { background: #c53030; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th { background: #f7fafc; padding: 12px; text-align: left; font-size: 13px; color: #4a5568; border-bottom: 2px solid #e2e8f0; }
+  td { padding: 12px; border-bottom: 1px solid #edf2f7; font-size: 14px; }
+  tr:hover { background: #f7fafc; }
+  .toast { position: fixed; top: 20px; right: 20px; padding: 14px 22px; border-radius: 8px; color: white; font-weight: 500; box-shadow: 0 8px 25px rgba(0,0,0,0.2); animation: slide 0.3s ease; z-index: 999; }
+  .toast.success { background: #48bb78; }
+  .toast.error { background: #e53e3e; }
+  @keyframes slide { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .empty { text-align: center; padding: 40px; color: #a0aec0; }
+  .badge { display: inline-block; padding: 3px 9px; background: #edf2f7; border-radius: 12px; font-size: 12px; margin: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎓 Student Management System — BDU</h1>
+  <a href="/swagger-ui.html" target="_blank">📖 Swagger UI</a>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" data-tab="students">Tələbələr</button>
+    <button class="tab" data-tab="instructors">Müəllimlər</button>
+    <button class="tab" data-tab="courses">Kurslar</button>
+    <button class="tab" data-tab="enrollments">Qeydiyyat</button>
+  </div>
+
+  <div id="students" class="panel">
+    <h2>➕ Yeni Tələbə</h2>
+    <div class="form-grid">
+      <input id="s_first" placeholder="Ad" />
+      <input id="s_last" placeholder="Soyad" />
+      <input id="s_email" placeholder="Email" />
+      <input id="s_num" placeholder="Tələbə nömrəsi" />
+      <input id="s_date" type="date" />
+    </div>
+    <button class="primary" onclick="createStudent()">Əlavə et</button>
+    <table><thead><tr><th>ID</th><th>Ad Soyad</th><th>Email</th><th>№</th><th>Qeyd. tarixi</th><th>Kurslar</th><th></th></tr></thead><tbody id="s_tbody"></tbody></table>
+  </div>
+
+  <div id="instructors" class="panel" hidden>
+    <h2>➕ Yeni Müəllim</h2>
+    <div class="form-grid">
+      <input id="i_first" placeholder="Ad" />
+      <input id="i_last" placeholder="Soyad" />
+      <input id="i_email" placeholder="Email" />
+      <input id="i_dept" placeholder="Departament" />
+    </div>
+    <button class="primary" onclick="createInstructor()">Əlavə et</button>
+    <table><thead><tr><th>ID</th><th>Ad Soyad</th><th>Email</th><th>Departament</th><th>Kurslar</th><th></th></tr></thead><tbody id="i_tbody"></tbody></table>
+  </div>
+
+  <div id="courses" class="panel" hidden>
+    <h2>➕ Yeni Kurs</h2>
+    <div class="form-grid">
+      <input id="c_name" placeholder="Kurs adı" />
+      <input id="c_code" placeholder="Kurs kodu" />
+      <input id="c_credits" type="number" placeholder="Kreditlər" />
+      <select id="c_instr"><option value="">Müəllim seç...</option></select>
+    </div>
+    <button class="primary" onclick="createCourse()">Əlavə et</button>
+    <table><thead><tr><th>ID</th><th>Ad</th><th>Kod</th><th>Kredit</th><th>Müəllim</th><th></th></tr></thead><tbody id="c_tbody"></tbody></table>
+  </div>
+
+  <div id="enrollments" class="panel" hidden>
+    <h2>➕ Yeni Qeydiyyat</h2>
+    <div class="form-grid">
+      <select id="e_student"><option value="">Tələbə seç...</option></select>
+      <select id="e_course"><option value="">Kurs seç...</option></select>
+      <input id="e_grade" type="number" step="0.1" placeholder="Qiymət (opsional)" />
+    </div>
+    <button class="primary" onclick="createEnrollment()">Qeydiyyat et</button>
+    <table><thead><tr><th>ID</th><th>Tələbə</th><th>Kurs</th><th>Müəllim</th><th>Tarix</th><th>Qiymət</th><th></th></tr></thead><tbody id="e_tbody"></tbody></table>
+  </div>
+</div>
+
+<script>
+const API = '';
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.hidden = true);
+  t.classList.add('active');
+  document.getElementById(t.dataset.tab).hidden = false;
+  loadAll();
+}));
+
+function toast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+async function api(path, opts={}) {
+  const r = await fetch(API + path, { headers: {'Content-Type':'application/json'}, ...opts });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({message: r.statusText}));
+    throw new Error(err.message || 'Xəta');
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+async function loadStudents() {
+  const data = await api('/students');
+  const tb = document.getElementById('s_tbody');
+  tb.innerHTML = data.length ? data.map(s => `
+    <tr><td>${s.id}</td><td>${s.firstName} ${s.lastName}</td><td>${s.email}</td>
+    <td>${s.studentNumber}</td><td>${s.enrollmentDate||''}</td>
+    <td>${(s.courses||[]).map(c=>`<span class="badge">${c}</span>`).join('')}</td>
+    <td><button class="danger" onclick="del('students',${s.id})">Sil</button></td></tr>`).join('') :
+    '<tr><td colspan="7" class="empty">Tələbə yoxdur</td></tr>';
+
+  const sel = document.getElementById('e_student');
+  sel.innerHTML = '<option value="">Tələbə seç...</option>' + data.map(s => `<option value="${s.id}">${s.firstName} ${s.lastName}</option>`).join('');
+}
+
+async function loadInstructors() {
+  const data = await api('/instructors');
+  const tb = document.getElementById('i_tbody');
+  tb.innerHTML = data.length ? data.map(i => `
+    <tr><td>${i.id}</td><td>${i.firstName} ${i.lastName}</td><td>${i.email}</td>
+    <td>${i.department}</td>
+    <td>${(i.courses||[]).map(c=>`<span class="badge">${c}</span>`).join('')}</td>
+    <td><button class="danger" onclick="del('instructors',${i.id})">Sil</button></td></tr>`).join('') :
+    '<tr><td colspan="6" class="empty">Müəllim yoxdur</td></tr>';
+
+  const sel = document.getElementById('c_instr');
+  sel.innerHTML = '<option value="">Müəllim seç...</option>' + data.map(i => `<option value="${i.id}">${i.firstName} ${i.lastName}</option>`).join('');
+}
+
+async function loadCourses() {
+  const data = await api('/courses');
+  const tb = document.getElementById('c_tbody');
+  tb.innerHTML = data.length ? data.map(c => `
+    <tr><td>${c.id}</td><td>${c.courseName}</td><td>${c.courseCode}</td>
+    <td>${c.credits}</td><td>${c.instructorName||''}</td>
+    <td><button class="danger" onclick="del('courses',${c.id})">Sil</button></td></tr>`).join('') :
+    '<tr><td colspan="6" class="empty">Kurs yoxdur</td></tr>';
+
+  const sel = document.getElementById('e_course');
+  sel.innerHTML = '<option value="">Kurs seç...</option>' + data.map(c => `<option value="${c.id}">${c.courseName}</option>`).join('');
+}
+
+async function loadEnrollments() {
+  const data = await api('/enrollments');
+  const tb = document.getElementById('e_tbody');
+  tb.innerHTML = data.length ? data.map(e => `
+    <tr><td>${e.id}</td><td>${e.studentName}</td><td>${e.courseName}</td>
+    <td>${e.instructorName||''}</td><td>${(e.enrolledAt||'').replace('T',' ').slice(0,16)}</td>
+    <td>${e.grade!=null?e.grade:'—'}</td>
+    <td><button class="danger" onclick="del('enrollments',${e.id})">Sil</button></td></tr>`).join('') :
+    '<tr><td colspan="7" class="empty">Qeydiyyat yoxdur</td></tr>';
+}
+
+async function loadAll() {
+  try { await Promise.all([loadStudents(), loadInstructors(), loadCourses(), loadEnrollments()]); }
+  catch(e) { toast(e.message, 'error'); }
+}
+
+async function createStudent() {
+  try {
+    await api('/students', { method:'POST', body: JSON.stringify({
+      firstName: s_first.value, lastName: s_last.value, email: s_email.value,
+      studentNumber: s_num.value, enrollmentDate: s_date.value
+    })});
+    toast('Tələbə əlavə olundu');
+    ['s_first','s_last','s_email','s_num','s_date'].forEach(id => document.getElementById(id).value='');
+    loadAll();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function createInstructor() {
+  try {
+    await api('/instructors', { method:'POST', body: JSON.stringify({
+      firstName: i_first.value, lastName: i_last.value, email: i_email.value, department: i_dept.value
+    })});
+    toast('Müəllim əlavə olundu');
+    ['i_first','i_last','i_email','i_dept'].forEach(id => document.getElementById(id).value='');
+    loadAll();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function createCourse() {
+  try {
+    await api('/courses', { method:'POST', body: JSON.stringify({
+      courseName: c_name.value, courseCode: c_code.value,
+      credits: parseInt(c_credits.value), instructorId: parseInt(c_instr.value)
+    })});
+    toast('Kurs əlavə olundu');
+    ['c_name','c_code','c_credits','c_instr'].forEach(id => document.getElementById(id).value='');
+    loadAll();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function createEnrollment() {
+  try {
+    const body = { studentId: parseInt(e_student.value), courseId: parseInt(e_course.value) };
+    if (e_grade.value) body.grade = parseFloat(e_grade.value);
+    await api('/enrollments', { method:'POST', body: JSON.stringify(body) });
+    toast('Qeydiyyat tamamlandı');
+    ['e_student','e_course','e_grade'].forEach(id => document.getElementById(id).value='');
+    loadAll();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function del(resource, id) {
+  if (!confirm('Silmək istəyirsiniz?')) return;
+  try { await api(`/${resource}/${id}`, { method:'DELETE' }); toast('Silindi'); loadAll(); }
+  catch(e) { toast(e.message, 'error'); }
+}
+
+loadAll();
+</script>
+</body>
+</html>
